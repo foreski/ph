@@ -5661,7 +5661,9 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         end)
     end
 
-    return Build_AimingTab(), Build_VisualsTab(), Build_MiscellaneousTab(), Build_SettingsTab(), Build_ConfigsTab(), Library:Toggle()
+    return Build_AimingTab(), Build_VisualsTab(), Build_MiscellaneousTab(), Build_SettingsTab(), Build_ConfigsTab(), pcall(function()
+        CoreGui.ns__PhantomWare__Loader.LoadedScript:Destroy()
+    end), Library:Toggle()
 end
 
 return Library
