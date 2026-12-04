@@ -95,8 +95,6 @@ local Assets = {
     Close = "rbxassetid://137780448766135",
 }
 
-local LoadUrl = "https://raw.githubusercontent.com/nikoladhima/PhantomWare/refs/heads/main/src/%s/Loader.luau"
-
 local GameData = {
     {
         Name = "Phantom Forces",
@@ -820,20 +818,7 @@ LoadButton.Activated:Connect(function()
 
         LoadButton.Text = "Loading..."
         Tween(LoadButton, 0.12, {TextTransparency = 0}, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-
-        local Name = GameData[Selected].Name:gsub(" ", "")
-        local Success, Error = pcall(function()
-            assert(loadstring(game:HttpGet(LoadUrl:format(Name))))()
-        end)
-
-        if not Success then
-            warn("[PhantomWare] Failed to load " .. Name .. ": " .. tostring(Error))
-            Loading = false
-            if not Unloading then
-                LoadButton.Text = "Failed to load"
-                LoadButton.Interactable = true
-            end
-        end
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/nikoladhima/PhantomWare/refs/heads/main/src/" .. string.gsub(GameData[Selected].Name, " ", "") .. "/Loader.luau"))()
     end)
 end)
 
