@@ -8,13 +8,28 @@ repeat task.wait(0.25) until Players.LocalPlayer
 local LocalPlayer = Players.LocalPlayer
 
 local MainPath = "https://raw.githubusercontent.com/nikoladhima/PhantomWare/refs/heads/main/src/PhantomForces/src/Main.luau"
-local Base = "NikoletoScripts/PhantomWare/"
-for _,Path in {"NikoletoScripts", string.sub(Base, 1, -2), Base .. "Sounds", Base .. "Configs", Base .. "Cache"} do
-    pcall(function()
-        if not isfolder(Path) then
-            makefolder(Path)
+local OldBase, Base = "NikoletoScripts/PhantomWare/", "NikoletoScripts/PhantomWare/PhantomForces/"
+for _,Path in {"NikoletoScripts", OldBase, Base} do
+    if not isfolder(Path) then
+        makefolder(Path)
+    end
+end
+
+for _,Name in {"Sounds", "Configs", "Cache"} do
+    local OldSource, Source = OldBase .. Name, Base .. Name
+    if isfolder(OldSource) then
+        if not isfolder(Source) then
+            makefolder(Source)
         end
-    end)
+
+        for _,File in listfiles(OldSource) do
+            if isfile(File) then
+                writefile(Source .. string.match(File, "[^/\\]+$"), readfile(File))
+            end
+        end
+
+        delfolder(OldSource)
+    end
 end
 
 for _,Table in ipairs({{getdeletedactors or get_deleted_actors, run_on_actor or runonactor}, {getactors or get_actors, run_on_actor or runonactor}, {getactorthreads or get_actor_threads, run_on_thread or runonthread or run_on_actor_thread or runonactorthread}}) do
@@ -67,7 +82,7 @@ if QueueOnTeleport then
         end
 
         if string.lower(tostring(DebugRunParallelLuaOnMainThread)) == "true" then
-            return loadstring(game:HttpGet(']] .. MainPath .. [['))()
+            return loadstring(game:HttpGet("]] .. MainPath .. [["))()
         end
 
         loadstring(game:HttpGet("https://raw.githubusercontent.com/nikoladhima/PhantomWare/refs/heads/main/src/PhantomForces/Loader.luau"))()
@@ -78,7 +93,7 @@ task.delay(0.35, function()
     local TeleportService = game:GetService("TeleportService")
     pcall(function()
         local HttpService = game:GetService("HttpService")
-        local File = "NikoletoScripts/PhantomWare/Cache/" .. LocalPlayer.UserId .. ".json"
+        local File = "NikoletoScripts/PhantomWare/PhantomForces/Cache/" .. LocalPlayer.UserId .. ".json"
         local Blocked = isfile(File) and HttpService:JSONDecode(readfile(File)) or {}
         Blocked[game.JobId] = true
         writefile(File, HttpService:JSONEncode(Blocked))
@@ -87,16 +102,11 @@ task.delay(0.35, function()
         local Cursor
 
         for _ = 1, 3 do
-            local URL = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100"
-            if Cursor then
-                URL ..= "&cursor=" .. HttpService:UrlEncode(Cursor)
-            end
-
-            local ___Success, Data = pcall(function()
-                return HttpService:JSONDecode(game:HttpGet(URL))
+            local __Success, Data = pcall(function()
+                return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100" .. (Cursor and "&cursor=" .. HttpService:UrlEncode(Cursor) or "")))
             end)
 
-            if not ___Success or type(Data) ~= "table" or type(Data.data) ~= "table" then
+            if not __Success or type(Data) ~= "table" or type(Data.data) ~= "table" then
                 break
             end
 
