@@ -329,7 +329,7 @@ function Library:AddToolTip(InfoStr, HoverInstance)
         BackgroundColor3 = Library.MainColor,
         BorderColor3 = Library.OutlineColor,
         Size = UDim2.fromOffset(X + 5, Y + 4),
-        ZIndex = 100,
+        ZIndex = 20000,
         Parent = Library.ScreenGui,
         Visible = false
     })
@@ -345,21 +345,24 @@ function Library:AddToolTip(InfoStr, HoverInstance)
         Parent = Tooltip
     })
 
-    local IsHovering = false
+    if HoverInstance:IsA("GuiObject") then
+        HoverInstance.Active = true
+    end
 
+    local IsHovering = false
     HoverInstance.MouseEnter:Connect(function()
-        if Library:MouseIsOverOpenedFrame(HoverInstance) then
-            return
+        for Frame in next, Library.OpenedFrames do
+            if Frame.Visible and Library:IsMouseOverFrame(Frame) then
+                return
+            end
         end
 
         IsHovering = true
-
-        Tooltip.Position = UDim2.fromOffset(Mouse.X + 15, Mouse.Y + 12)
         Tooltip.Visible = true
 
         while IsHovering do
-            Heartbeat:Wait()
             Tooltip.Position = UDim2.fromOffset(Mouse.X + 15, Mouse.Y + 12)
+            Heartbeat:Wait()
         end
     end)
 
@@ -3205,13 +3208,13 @@ local function WriteLocalConfig(Name, Data)
         return Library:Notify("Failed to serialize configuration.", 3)
     end
 
-    writefile("NikoletoScripts/PhantomWare/Configs/" .. Name .. ".ns", Encoded)
+    writefile("NikoletoScripts/PhantomWare/PhantomForces/Configs/" .. Name .. ".ns", Encoded)
     return true
 end
 
 local function GetAutoload()
-    if isfile("NikoletoScripts/PhantomWare/Autoload.ns") then
-        local Name = readfile("NikoletoScripts/PhantomWare/Autoload.ns")
+    if isfile("NikoletoScripts/PhantomWare/PhantomForces/Autoload.ns") then
+        local Name = readfile("NikoletoScripts/PhantomWare/PhantomForces/Autoload.ns")
         if #Name > 0 then
             return Name
         end
@@ -3219,7 +3222,7 @@ local function GetAutoload()
 end
 
 local function LoadLocalConfig(Name)
-    local Path = "NikoletoScripts/PhantomWare/Configs/" .. Name .. ".ns"
+    local Path = "NikoletoScripts/PhantomWare/PhantomForces/Configs/" .. Name .. ".ns"
     local Content = isfile(Path) and readfile(Path)
     if not Content then
         return Library:Notify("Config no longer exists.", 3)
@@ -3239,6 +3242,10 @@ local function LoadLocalConfig(Name)
 end
 
 function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName)
+	pcall(function()
+		CoreGui.ns__PhantomWare__Loader.LoadedScript:Destroy()
+	end)
+
     local AimingTab, VisualsTab, MiscellaneousTab, SettingsTab, ConfigsTab = (function()
         local ActiveTab
         local Outer = Library:Create("Frame", {
@@ -4827,17 +4834,26 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
 
         Miscellaneous_WeaponMods:AddDivider()
 
+        Miscellaneous_WeaponMods:AddToggle("WeaponMods_FireRateChanger", {Text = "Fire Rate Changer [BETA]", Default = UIState[3].WeaponMods_FireRateChanger, Callback = function(Value)
+            UIState[3].WeaponMods_FireRateChanger = Value
+        end}):AddSettingsMenu("Fire Rate Settings"):AddSlider("WeaponMods_FireRateChangerAmount", {Text = "Amount", Default = UIState[3].WeaponMods_FireRateChangerAmount, Min = 0.1, Max = 1.5, Rounding = 2, Prefix = "x", Callback = function(Value)
+            UIState[3].WeaponMods_FireRateChangerAmount = Value
+        end})
+
         Miscellaneous_WeaponMods:AddToggle("WeaponMods_InstantBullet", {Text = "Instant Bullet [BETA]", Default = UIState[3].WeaponMods_InstantBullet, Callback = function(Value)
             UIState[3].WeaponMods_InstantBullet = Value
         end})
 
-        Miscellaneous_WeaponMods:AddToggle("WeaponMods_RapidFire", {Text = "Rapid Fire [BETA]", Default = UIState[3].WeaponMods_RapidFire, Callback = function(Value)
-            UIState[3].WeaponMods_RapidFire = Value
-        end}):AddSettingsMenu("Rapid Fire Settings"):AddSlider("WeaponMods_RapidFireAmount", {Text = "Amount", Default = UIState[3].WeaponMods_RapidFireAmount, Min = 1, Max = 1.5, Rounding = 2, Prefix = "x", Callback = function(Value)
-            UIState[3].WeaponMods_RapidFireAmount = Value
-        end})
-
         Miscellaneous_WeaponMods:AddDivider()
+
+        local NoWeaponWeightMenu = Miscellaneous_WeaponMods:AddToggle("Movement_NoWeaponWeight", {Text = "No Weapon Weight", Default = UIState[3].Movement_NoWeaponWeight, Callback = function(Value)
+            UIState[3].Movement_NoWeaponWeight = Value
+            UIFeatures[17]()
+        end}):AddSettingsMenu("No Weapon Weight Settings")
+        NoWeaponWeightMenu:AddToggle("Movement_NoWeaponWeightIgnoreADS", {Text = "Ignore ADS", Default = UIState[3].Movement_NoWeaponWeightIgnoreADS, Callback = function(Value)
+            UIState[3].Movement_NoWeaponWeightIgnoreADS = Value
+            UIFeatures[17]()
+        end})
 
         Miscellaneous_WeaponMods:AddToggle("WeaponMods_NoWeaponSway", {Text = "No Weapon Sway", Default = UIState[3].WeaponMods_NoWeaponSway, Callback = function(Value)
             UIState[3].WeaponMods_NoWeaponSway = Value
@@ -5090,12 +5106,21 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         RandomizePositionBox:AddSlider("AntiAim_FakeLagZ", {Text = "Z-Axis", Default = UIState[3].AntiAim_FakeLagZ, Min = 0, Max = 8.9, Rounding = 1, Suffix = " studs", Callback = function(Value)
             UIState[3].AntiAim_FakeLagZ = Value
         end})
+
         local Miscellaneous_ClientSessionUnlocks = MiscellaneousTab:AddRightGroupbox("Client Session Unlocks")
         Miscellaneous_ClientSessionUnlocks:AddButton({Text = "Unlock Attachments", Func = function()
-            UIState[3].ClientSessionUnlocks_AttachmentsUnlocked = true
+            if not UIState[3].ClientSessionUnlocks_AttachmentsUnlocked then
+                UIState[3].ClientSessionUnlocks_AttachmentsUnlocked = true
+                return UIFeatures[14]()
+            end
+            self:Notify("All attachments have already been unlocked.", 3)
         end})
         Miscellaneous_ClientSessionUnlocks:AddButton({Text = "Unlock Knives", Func = function()
-            UIState[3].ClientSessionUnlocks_KnivesUnlocked = true
+            if not UIState[3].ClientSessionUnlocks_KnivesUnlocked then
+                UIState[3].ClientSessionUnlocks_KnivesUnlocked = true
+                return UIFeatures[15]()
+            end
+            self:Notify("All knives have already been unlocked.", 3)
         end})
         Miscellaneous_ClientSessionUnlocks:AddButton({Text = "Unlock Camos", Func = function()
             if UIState[3].ClientSessionUnlocks_CamosUnlocked then
@@ -5115,11 +5140,12 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
                 end
 
                 UIState[3].ClientSessionUnlocks_CamosUnlocked = true
+                UIFeatures[16]()
                 self:Notify("Successfully unlocked all camos.", 5)
                 break
             end
         end})
-        Miscellaneous_ClientSessionUnlocks:AddLabel("Information [MUST READ | HOVER]", false, "As of 11/1/2026, these Unlocks are undetected, use at your own risk.\n1. These Unlocks only last for the current session and are only visible to you, not others.\n2. Dropping Unlocked weapons makes it lose any Unlocked Add-Ons meaning you'll need to respawn to have the Add-Ons again.\n3. Dropping an Unlocked Knife in a match will make it dissapear.")
+        Miscellaneous_ClientSessionUnlocks:AddLabel("Information [MUST READ | HOVER]", false, "As of 12/6/2026, these Unlocks are undetected, use at your own risk.\n1. These Unlocks only last for the current session and are only visible to you, not others.\n2. Dropping Unlocked weapons makes it lose any Unlocked Add-Ons meaning you'll need to respawn to have the Add-Ons again.\n3. Dropping an Unlocked Knife in a match will make it dissapear.")
 
         local Miscellaneous_Extras = MiscellaneousTab:AddRightGroupbox("Extras")
         Miscellaneous_Extras:AddToggle("Extras_BreakAllWindows", {Text = "Break All Windows", Default = UIState[3].Extras_BreakAllWindows, Callback = function(Value)
@@ -5127,6 +5153,10 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         end})
         Miscellaneous_Extras:AddToggle("Extras_HopOnVotekick", {Text = "Hop On Votekick", Default = UIState[3].Extras_HopOnVotekick, Callback = function(Value)
             UIState[3].Extras_HopOnVotekick = Value
+        end})
+        Miscellaneous_Extras:AddToggle("Extras_TungTungSahur", {Text = "Tung Tung Sahur", Default = UIState[3].Extras_TungTungSahur, Callback = function(Value)
+            UIState[3].Extras_TungTungSahur = Value
+            UIFeatures[18](Value)
         end})
 
         task.spawn(function()
@@ -5262,7 +5292,7 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
             end
 
             local Number = 1
-            while isfile("NikoletoScripts/PhantomWare/Configs/ImportedConfig_" .. Number .. ".ns") do
+            while isfile("NikoletoScripts/PhantomWare/PhantomForces/Configs/ImportedConfig_" .. Number .. ".ns") do
                 Number += 1
             end
 
@@ -5305,10 +5335,10 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
             end
 
             if GetAutoload() == SelectedLocalName then
-                delfile("NikoletoScripts/PhantomWare/Autoload.ns")
+                delfile("NikoletoScripts/PhantomWare/PhantomForces/Autoload.ns")
                 Library:Notify("Removed Configuration Profile from Autoload.", 3)
             else
-                writefile("NikoletoScripts/PhantomWare/Autoload.ns", SelectedLocalName)
+                writefile("NikoletoScripts/PhantomWare/PhantomForces/Autoload.ns", SelectedLocalName)
                 Library:Notify("Set " .. SelectedLocalName .. " as Autoload.", 3)
             end
 
@@ -5350,7 +5380,7 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
                 return
             end
 
-            local ConfigPath = "NikoletoScripts/PhantomWare/Configs/" .. Name .. ".ns"
+            local ConfigPath = "NikoletoScripts/PhantomWare/PhantomForces/Configs/" .. Name .. ".ns"
             if isfile(ConfigPath) then
                 local LowerName = string.lower(Name)
                 for ExistingName in next, ConfigRows do
@@ -5507,8 +5537,8 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
                 return Library:Notify("Name contains invalid characters.", 3)
             end
 
-            local OldPath = "NikoletoScripts/PhantomWare/Configs/" .. RenameSourceName .. ".ns"
-            local NewPath = "NikoletoScripts/PhantomWare/Configs/" .. NewName .. ".ns"
+            local OldPath = "NikoletoScripts/PhantomWare/PhantomForces/Configs/" .. RenameSourceName .. ".ns"
+            local NewPath = "NikoletoScripts/PhantomWare/PhantomForces/Configs/" .. NewName .. ".ns"
             if isfile(NewPath) then
                 return Library:Notify("A config with that name already exists.", 3)
             end
@@ -5522,7 +5552,7 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
             writefile(NewPath, readfile(OldPath))
             delfile(OldPath)
             if GetAutoload() == RenameSourceName then
-                writefile("NikoletoScripts/PhantomWare/Autoload.ns", NewName)
+                writefile("NikoletoScripts/PhantomWare/PhantomForces/Autoload.ns", NewName)
             end
 
             if LoadedProfile == RenameSourceName then
@@ -5549,8 +5579,8 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
             table.clear(ConfigRows)
 
             local Names = {}
-            if isfolder("NikoletoScripts/PhantomWare/Configs") then
-                for _,FilePath in next, listfiles("NikoletoScripts/PhantomWare/Configs") do
+            if isfolder("NikoletoScripts/PhantomWare/PhantomForces/Configs") then
+                for _,FilePath in next, listfiles("NikoletoScripts/PhantomWare/PhantomForces/Configs") do
                     local Name = string.match(FilePath, "([^/\\]*)%.ns$")
                     if Name then
                         Names[#Names + 1] = Name
@@ -5606,7 +5636,7 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
 
                 if setclipboard then
                     MakeButton(Row, "Copy", UDim2.new(1, -192, 0, 1), UDim2.new(0, 60, 0, 18), function()
-                        local Path = "NikoletoScripts/PhantomWare/Configs/" .. Name .. ".ns"
+                        local Path = "NikoletoScripts/PhantomForces/Configs/" .. Name .. ".ns"
                         if isfile(Path) then
                             setclipboard(readfile(Path))
                             Library:Notify("Copied Config: " .. Name, 3)
@@ -5625,13 +5655,13 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
                 end)
 
                 MakeButton(Row, "Delete", UDim2.new(1, -64, 0, 1), UDim2.new(0, 60, 0, 18), function()
-                    local Path = "NikoletoScripts/PhantomWare/Configs/" .. Name .. ".ns"
+                    local Path = "NikoletoScripts/PhantomWare/PhantomForces/Configs/" .. Name .. ".ns"
                     if isfile(Path) then
                         delfile(Path)
                     end
 
                     if GetAutoload() == Name then
-                        delfile("NikoletoScripts/PhantomWare/Autoload.ns")
+                        delfile("NikoletoScripts/PhantomWare/PhantomForces/Autoload.ns")
                     end
 
                     if LoadedProfile == Name then
@@ -5661,9 +5691,7 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         end)
     end
 
-    return Build_AimingTab(), Build_VisualsTab(), Build_MiscellaneousTab(), Build_SettingsTab(), Build_ConfigsTab(), pcall(function()
-        CoreGui.ns__PhantomWare__Loader.LoadedScript:Destroy()
-    end), Library:Toggle()
+    return Build_AimingTab(), Build_VisualsTab(), Build_MiscellaneousTab(), Build_SettingsTab(), Build_ConfigsTab(), Library:Toggle()
 end
 
 return Library
