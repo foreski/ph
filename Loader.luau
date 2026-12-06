@@ -1,18 +1,3 @@
---[[
-    ███████████  █████                            █████                             █████   ███   █████
-    ▒▒███▒▒▒▒▒███▒▒███                            ▒▒███                             ▒▒███   ▒███  ▒▒███
-    ▒███    ▒███ ▒███████    ██████   ████████   ███████    ██████  █████████████   ▒███   ▒███   ▒███   ██████   ████████   ██████
-    ▒██████████  ▒███▒▒███  ▒▒▒▒▒███ ▒▒███▒▒███ ▒▒▒███▒    ███▒▒███▒▒███▒▒███▒▒███  ▒███   ▒███   ▒███  ▒▒▒▒▒███ ▒▒███▒▒███ ███▒▒███
-    ▒███▒▒▒▒▒▒   ▒███ ▒███   ███████  ▒███ ▒███   ▒███    ▒███ ▒███ ▒███ ▒███ ▒███  ▒▒███  █████  ███    ███████  ▒███ ▒▒▒ ▒███████
-    ▒███         ▒███ ▒███  ███▒▒███  ▒███ ▒███   ▒███ ███▒███ ▒███ ▒███ ▒███ ▒███   ▒▒▒█████▒█████▒    ███▒▒███  ▒███     ▒███▒▒▒
-    █████        ████ █████▒▒████████ ████ █████  ▒▒█████ ▒▒██████  █████▒███ █████    ▒▒███ ▒▒███     ▒▒████████ █████    ▒▒██████
-    ▒▒▒▒▒        ▒▒▒▒ ▒▒▒▒▒  ▒▒▒▒▒▒▒▒ ▒▒▒▒ ▒▒▒▒▒    ▒▒▒▒▒   ▒▒▒▒▒▒  ▒▒▒▒▒ ▒▒▒ ▒▒▒▒▒      ▒▒▒   ▒▒▒       ▒▒▒▒▒▒▒▒ ▒▒▒▒▒      ▒▒▒▒▒▒
-
-    -- Made by Nikoleto Scripts, if you encounter issues, open a ticket in the Discord server.
-    GitHub: https://github.com/nikoladhima
-    Discord: https://discord.gg/DsGCKtxxEN / @nikoleto._
-]]
-
 repeat task.wait() until game:IsLoaded()
 local Shared = if getgenv then (getgenv() or _G) else _G
 if Shared.ns__PhantomWare__Loader then
@@ -104,17 +89,22 @@ local GameData = {
         BaseColor = Color3.fromRGB(24, 24, 27),
         Status = "[ Undetected ]",
         StatusColor = Colors.Green,
-        Date = "11/1/2026",
-        ChangelogNote = "Merry Christmas!",
+        Date = "12/6/2026",
+        ChangelogNote = "Finally, an update after a month.",
         Changelog = {
-            {"+", "Smoothing Toggle [Third Person]"},
-            {"!", "Rewrote Hop On Votekick [Now tries to avoid servers you are votekicked from]"},
-            {"!", "Silent Aimbot Hit Scanning now has the same customization as other Aimbot types"},
-            {"!", "Aimbot Hit Scanning Radius limit increased to 9.9"},
-            {"!", "Improved Third Person"},
-            {"!", "UI Changes"},
-            {"-", "Herobrine"},
-        },
+            {"+", "No Weapon Weight [Option to Ignore ADS - Weapon Mods]"},
+            {"+", "Tung Tung Sahur [Only visible in Third Person - Extras]"},
+            {"!", "Now when you use any Client-Side Unlock, the page will automatically refresh"},
+            {"!", "Improved Loader"},
+            {"!", "Script Optimizations"},
+            {"!", "Improved Grenade On Impact"},
+            {"!", "Changed Default Speed Value to 21"},
+            {"!", "Rewrote Unlock Attachments [Now uses Hooks instead of Fake Kills]"},
+            {"!", "Rapid Fire is now called Fire Rate Changer and you can go lower than 1x"},
+            {"!", "Fixed being able to Unlock Knives & Attachments multiple times [This caused hooking issues]"},
+            {"!", "Fixed Tooltips not showing on some labels"},
+            {"!", "Fixed Config saving/loading issues"},
+        }
     },
     {
         Name = "Sniper Arena",
@@ -127,7 +117,7 @@ local GameData = {
         StatusColor = Colors.Green,
         Date = "TBA",
         ChangelogNote = "Unreleased.",
-        Changelog = {},
+        Changelog = {}
     },
 }
 
@@ -689,9 +679,7 @@ local ChangelogRows = {}
 local Faded = {}
 local FadeToken = 0
 
-local function Populate(Index)
-    local Data = GameData[Index]
-
+local function Populate(Data, Index)
     DetailsName.Text = Data.DisplayName or Data.Name
     DetailsStatus.Text = Data.Status
     DetailsStatus.TextColor3 = Data.StatusColor
@@ -709,7 +697,6 @@ local function Populate(Index)
     ChangelogList.CanvasPosition = Vector2.zero
 
     local Transparency = if Faded[Index] then 0 else 1
-
     for Order, Entry in (if #Data.Changelog > 0 then Data.Changelog else {{"", "No changes listed."}}) do
         local Row = Create("Frame", {
             Name = "ChangelogRow", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
@@ -726,8 +713,7 @@ local function Populate(Index)
         }, Row)})
     end
 end
-
-Populate(1)
+Populate(GameData[1], 1)
 
 local function ActionButton(Name, Text, Order)
     local Button = Create("TextButton", {
@@ -767,7 +753,7 @@ OpenDetails = function(Index)
     Selected = Index
 
     RefreshLifts()
-    Populate(Index)
+    Populate(GameData[Index], Index)
     Content.CanvasPosition = Vector2.zero
 
     FadeToken += 1
@@ -784,7 +770,6 @@ OpenDetails = function(Index)
             end
 
             task.wait(0.1)
-
             if Token == FadeToken and not Unloading then
                 Faded[Index] = true
             end
@@ -802,6 +787,7 @@ BackButton.Activated:Connect(function()
         Slide(false, 0.24)
     end
 end)
+
 LoadButton.Activated:Connect(function()
     if Loading then
         return
