@@ -424,13 +424,15 @@ local Visuals = {
 }
 
 local Miscellaneous = {
-	WeaponMods_AutomaticGun = false,
+	WeaponMods_FireRateChanger = false,
+	WeaponMods_FireRateChangerAmount = 1.3,
 	WeaponMods_InstantBullet = false,
-	WeaponMods_RapidFire = false,
-	WeaponMods_RapidFireAmount = 1.3,
+	WeaponMods_AutomaticGun = false,
 	WeaponMods_RecoilAdjustment = 100,
 	WeaponMods_SpreadAdjustment = 100,
 
+	Movement_NoWeaponWeight = false,
+	Movement_NoWeaponWeightIgnoreADS = true,
 	WeaponMods_NoWeaponSway = false,
 	WeaponMods_NoScopeSway = false,
 	WeaponMods_NoWalkSway = false,
@@ -486,7 +488,7 @@ local Miscellaneous = {
 	Movement_FlyProne = false,
 	Movement_FlyProneAmount = 16,
 	Movement_Speed = false,
-	Movement_SpeedAmount = 16,
+	Movement_SpeedAmount = 21,
 	Movement_SpeedStanceOverride = false,
 	Movement_SpeedStand = false,
 	Movement_SpeedStandAmount = 16,
@@ -520,6 +522,7 @@ local Miscellaneous = {
 
 	Extras_BreakAllWindows = false,
 	Extras_HopOnVotekick = false,
+	Extras_TungTungSahur = false,
 
 	ClientSessionUnlocks_AttachmentsUnlocked = false,
 	ClientSessionUnlocks_CamosUnlocked = false,
@@ -546,6 +549,7 @@ local PlayerDataClientInterface = Module.__get("PlayerDataClientInterface")
 local HudCrosshairsInterface = Module.__get("HudCrosshairsInterface")
 local ReplicationInterface = Module.__get("ReplicationInterface")
 local CharacterInterface = Module.__get("CharacterInterface")
+local ContentInterface = Module.__get("ContentInterface")
 local CameraInterface = Module.__get("CameraInterface")
 local PlayerDataUtils = Module.__get("PlayerDataUtils")
 local PublicSettings = Module.__get("PublicSettings")
@@ -559,6 +563,7 @@ local Effects = Module.__get("Effects")
 local SolvePolynomial = Module.__get("solve")
 
 local GetActiveWeaponController = Module.__get("WeaponControllerInterface").getActiveWeaponController
+local GetCurrentSubPage = Module.__get("PageLoadoutMenuInterface").getCurrentSubPage
 local NetworkClientSend = NetworkClient.send
 local GetLocalCharacter = CharacterInterface.getCharacterObject
 local GetActiveCamera = CameraInterface.getActiveCamera
@@ -569,6 +574,35 @@ local MuzzleFlash = Effects.muzzleflash
 local Crosshair = Module.__get("HudScreenGui").getScreenGui().Main.DisplayCrosshairs
 local GetTime = Module.__get("GameClock").getTime
 local ToLookAnglesYX = Module.__get("VectorLib").toLookAnglesYX
+
+local TungTungSahur, TungTungSahurYaw, TungTungTungSahurOffset = nil, nil, Vector3.new(0, 0.5, 0)
+local function RefreshTungTungSahur(Enabled)
+	if Enabled then
+		if not TungTungSahur then
+			local Part = Instance.new("Part")
+			Part.Name = "TungTungSahur"
+			Part.Anchored = true
+			Part.CanCollide = false
+			Part.CanQuery = false
+			Part.CanTouch = false
+			Part.Size = Vector3.one
+			Part.Color = Color3.new(1, 1, 1)
+
+			local Mesh = Instance.new("SpecialMesh")
+			Mesh.MeshType = Enum.MeshType.FileMesh
+			Mesh.MeshId = "rbxassetid://82464974337955"
+			Mesh.TextureId = "rbxassetid://105445253181063"
+			Mesh.Scale = Vector3.new(5, 5, 5)
+			Mesh.Parent = Part
+
+			Part.Parent = workspace
+			TungTungSahur = Part
+		end
+	elseif TungTungSahur then
+		TungTungSahur:Destroy()
+		TungTungSahur = nil
+	end
+end
 
 local BulletLifetime = PublicSettings.bulletLifeTime
 local BulletAcceleration = PublicSettings.bulletAcceleration
@@ -653,7 +687,7 @@ local ViewportSize = Camera.ViewportSize
 local ViewportSizeX, ViewportSizeY = ViewportSize.X, ViewportSize.Y
 local ScreenXCenter, ScreenYCenter = ViewportSizeX * 0.5, ViewportSizeY * 0.5
 local ScreenTop, ScreenCenter, ScreenBottom = Vector2.new(ScreenXCenter, 0), Vector2.new(ScreenXCenter, ScreenYCenter), Vector2.new(ScreenXCenter, ViewportSizeY)
-local TwoPi, Quarter = math.pi * 2, math.pi * 0.5
+local TwoPi, HalfPi = math.pi * 2, math.pi * 0.5
 
 Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 	ViewportSize = Camera.ViewportSize
@@ -804,30 +838,20 @@ for _,ObjectModule in ipairs({FirearmObject, GrenadeObject, MeleeObject}) do
 		if CustomOffset or CustomPitch or CustomYaw or CustomRoll or WeaponSpin then
 			local HipfireBlend = 1 - math.clamp(self._characterObject._publicSprings.zoommodspring.p, 0, 1)
 			if CustomOffset then
-				Offset *= CFrame.new(
-					Visuals.ViewModel_OffsetX * 0.5 * HipfireBlend,
-					Visuals.ViewModel_OffsetY * 0.5 * HipfireBlend,
-					Visuals.ViewModel_OffsetZ * 0.5 * HipfireBlend
-				)
+				Offset *= CFrame.new(Visuals.ViewModel_OffsetX * 0.5 * HipfireBlend, Visuals.ViewModel_OffsetY * 0.5 * HipfireBlend, Visuals.ViewModel_OffsetZ * 0.5 * HipfireBlend)
 			end
 
 			if CustomPitch or CustomYaw or CustomRoll then
-				Offset *= CFrame.Angles(
-					CustomPitch and math.rad(Visuals.ViewModel_Pitch * HipfireBlend) or 0,
-					CustomYaw and math.rad(Visuals.ViewModel_Yaw * HipfireBlend) or 0,
-					CustomRoll and math.rad(Visuals.ViewModel_Roll * HipfireBlend) or 0
-				)
+				Offset *= CFrame.Angles(CustomPitch and math.rad(Visuals.ViewModel_Pitch * HipfireBlend) or 0, CustomYaw and math.rad(
+					Visuals.ViewModel_Yaw * HipfireBlend
+				) or 0, CustomRoll and math.rad(Visuals.ViewModel_Roll * HipfireBlend) or 0)
 			end
 
 			if WeaponSpin then
 				SpinX += Visuals.ViewModel_SpinX * 0.05
 				SpinY += Visuals.ViewModel_SpinY * 0.05
 				SpinZ += Visuals.ViewModel_SpinZ * 0.05
-				Spin = CFrame.Angles(
-					Visuals.ViewModel_SpinX ~= 0 and SpinX * HipfireBlend or 0,
-					Visuals.ViewModel_SpinY ~= 0 and SpinY * HipfireBlend or 0,
-					Visuals.ViewModel_SpinZ ~= 0 and SpinZ * HipfireBlend or 0
-				)
+				Spin = CFrame.Angles(SpinX * HipfireBlend, SpinY * HipfireBlend, SpinZ * HipfireBlend)
 			end
 		end
 
@@ -845,7 +869,9 @@ for _,ObjectModule in ipairs({FirearmObject, GrenadeObject, MeleeObject}) do
 	end)
 
 	ns__hooktablefunction(ObjectModule, "getWeaponStat", function(Original, self, Stat, ...)
-		if (Stat == "unequiptime" or Stat == "equiptime") and Miscellaneous.WeaponMods_InstantEquipUnequip then
+		if Stat == "walkspeed" and Miscellaneous.Movement_NoWeaponWeight then
+			return math.max(Original(self, Stat, ...), 14)
+		elseif (Stat == "unequiptime" or Stat == "equiptime") and Miscellaneous.WeaponMods_InstantEquipUnequip then
 			return 0
 		elseif IsGrenadeObject and Stat == "uncookable" and Miscellaneous.WeaponMods_UncookableGrenade then
 			return true
@@ -866,7 +892,7 @@ for _,ObjectModule in ipairs({FirearmObject, GrenadeObject, MeleeObject}) do
 
 	if IsFirearmObject then
 		ns__hooktablefunction(ObjectModule, "getFirerate", function(Original, self, ...)
-			return Original(self, ...) * (Miscellaneous.WeaponMods_RapidFire and Miscellaneous.WeaponMods_RapidFireAmount or 1)
+			return Original(self, ...) * (Miscellaneous.WeaponMods_FireRateChanger and Miscellaneous.WeaponMods_FireRateChangerAmount or 1)
 		end)
 
 		for _,Name in ipairs({"shoot", "fireRound"}) do
@@ -892,7 +918,9 @@ for _,ObjectModule in ipairs({FirearmObject, GrenadeObject, MeleeObject}) do
 		end)
 
 		ns__hooktablefunction(ObjectModule, "getActiveAimStat", function(Original, self, Stat, ...)
-			if (Stat == "aimspeed" or Stat == "unaimspeed" or Stat == "magnifyspeed") and Miscellaneous.WeaponMods_InstantAim then
+			if Stat == "aimwalkspeedmult" and Miscellaneous.Movement_NoWeaponWeight and not Miscellaneous.Movement_NoWeaponWeightIgnoreADS then
+				return math.max(Original(self, Stat, ...), 1)
+			elseif (Stat == "aimspeed" or Stat == "unaimspeed" or Stat == "magnifyspeed") and Miscellaneous.WeaponMods_InstantAim then
 				return 100
 			elseif Stat == "swayamp" and Miscellaneous.WeaponMods_NoScopeSway then
 				return 0
@@ -1026,13 +1054,13 @@ local function GetAntiAimAngles(Angles)
 	if Miscellaneous.AntiAim_Pitch then
 		local Mode = Miscellaneous.AntiAim_PitchMode
 		if Mode == "Custom - Relative" then
-			Pitch = math.clamp(Pitch + math.rad(Miscellaneous.AntiAim_PitchAmount), -Quarter, Quarter)
+			Pitch = math.clamp(Pitch + math.rad(Miscellaneous.AntiAim_PitchAmount), -HalfPi, HalfPi)
 		elseif Mode == "Custom - Absolute" then
-			Pitch = math.clamp(math.rad(Miscellaneous.AntiAim_PitchAmount), -Quarter, Quarter)
+			Pitch = math.clamp(math.rad(Miscellaneous.AntiAim_PitchAmount), -HalfPi, HalfPi)
 		elseif Mode == "Rotate" then
-			Pitch = math.sin(ClockTime * (Miscellaneous.AntiAim_PitchSpeed * 0.5)) * Quarter
+			Pitch = math.sin(ClockTime * (Miscellaneous.AntiAim_PitchSpeed * 0.5)) * HalfPi
 		elseif Mode == "Random" then
-			Pitch = math.random() * math.pi - Quarter
+			Pitch = math.random() * math.pi - HalfPi
 		end
 	end
 
@@ -1076,23 +1104,15 @@ SphereHandleAdornment.AlwaysOnTop = true
 SphereHandleAdornment.Adornee = Terrain
 SphereHandleAdornment.Parent = CoreGui
 
-ns__hooktablefunction(PlayerDataUtils, "getUnlocksData", function(Helper, Original, PlayerData)
-	local Unlocks = Original(PlayerData)
+ns__hooktablefunction(PlayerDataUtils, "ownsAttachment", function(Helper, Original, PlayerData, AttachmentName, WeaponName, Slot, ...)
 	if Miscellaneous.ClientSessionUnlocks_AttachmentsUnlocked and PlayerData == Helper() then
-		local OldUnlocks = Unlocks
-		Unlocks = setmetatable({}, {
-			__index = function(_,Index)
-				local Unlock = OldUnlocks[Index] or {}
-				Unlock.kills = 1000000000
-				OldUnlocks[Index] = Unlock
-				return Unlock
-			end, __newindex = function(_,Index, Value)
-				OldUnlocks[Index] = Value
-				return
-			end
-		})
+		local WeaponData = ContentInterface.getWeaponData(WeaponName)
+		local AttachmentData = ContentInterface.getAttachmentData(AttachmentName, WeaponName, Slot)
+		if WeaponData and AttachmentData and not WeaponData.supertest and not AttachmentData.supertest then
+			return true
+		end
 	end
-	return Unlocks
+	return Original(PlayerData, AttachmentName, WeaponName, Slot, ...)
 end, PlayerDataClientInterface.getPlayerData)
 
 ns__hooktablefunction(PlayerDataUtils, "ownsWeapon", function(Helper, Original, Player, WeaponName)
@@ -1104,7 +1124,7 @@ ns__hooktablefunction(PlayerDataUtils, "ownsWeapon", function(Helper, Original, 
 		end
 	end
 	return Original(Player, WeaponName)
-end, Module.__get("ContentInterface").getWeaponSource)
+end, ContentInterface.getWeaponSource)
 
 local BulletTracerModule = {Active = {}}
 function BulletTracerModule:Render(StartPosition, Direction, Index, EndPosition)
@@ -1287,7 +1307,7 @@ ns__hooktablefunction(Module.__get("ScreenCull"), "step", function(Original)
 		end
 	end
 
-	return Original(Camera.CFrame, Camera.ViewportSize, Camera.FieldOfView)
+	return Original(Camera.CFrame, ViewportSize, Camera.FieldOfView)
 end)
 
 local function OnDeadBody(Body, Update)
@@ -1863,7 +1883,6 @@ function ESPModule:Update(LocalHeadPosition, Now)
 			if Highlight then
 				Highlight.Enabled = false
 			end
-
 			self:ClearSoundRings(Player)
 			continue
 		end
@@ -2062,7 +2081,7 @@ function ESPModule:Update(LocalHeadPosition, Now)
 					end
 
 					if #StaticTagCache > 0 or #StatusTagCache > 0 then
-						local Size = math.floor(Visuals.ESPVisuals_ElementTagSize * (0.75 + math.min(1, BoxHeight / 100) * 0.25) + 0.5)
+						local Size = math.floor(Visuals.ESPVisuals_ElementTagSize * (0.75 + math.min(1, BoxHeight * 0.01) * 0.25) + 0.5)
 						if Visuals.ESPVisuals_ElementTagPixelOffset then
 							Size = math.max(1, Size + Visuals.ESPVisuals_ElementTagPixelOffsetSize)
 						end
@@ -2240,7 +2259,7 @@ ns__hooktablefunction(AudioSystem, "playSound", function(Original, Name, ...)
 			CylinderHandleAdornment.ZIndex = 1
 			CylinderHandleAdornment.Height = 0.03
 			CylinderHandleAdornment.AdornCullingMode = Enum.AdornCullingMode.Never
-			CylinderHandleAdornment.CFrame = CFrame.new(RootPart.Position - Vector3.new(0, 2, 0)) * CFrame.Angles(Quarter, 0, 0)
+			CylinderHandleAdornment.CFrame = CFrame.new(RootPart.Position - Vector3.new(0, 2, 0)) * CFrame.Angles(HalfPi, 0, 0)
 			CylinderHandleAdornment.Radius = 2
 			CylinderHandleAdornment.InnerRadius = 1.93
 			CylinderHandleAdornment.Color3 = Visuals.ESPVisuals_SoundRingsColor
@@ -2409,13 +2428,7 @@ function GrenadeModule:GetFuse(Position, Velocity, Fuse)
 	end
 
 	if Miscellaneous.WeaponMods_CustomGrenadeFuse and Miscellaneous.WeaponMods_CustomGrenadeFuseOnImpact and Velocity.Magnitude > 0.01 then
-		local Filter, Excluded = {Map}, {}
-		for _,Entry in next, CachedPlayers do
-			for _,Part in next, Entry._thirdPersonObject._characterModelHash do
-				table.insert(Filter, Part)
-			end
-		end
-		GrenadeImpactParams.IncludeInstances = Filter
+		local Excluded = {}
 		GrenadeImpactParams.ExcludeInstances = Excluded
 
 		local LastPosition, Traveled = Position, 0
@@ -2423,17 +2436,19 @@ function GrenadeModule:GetFuse(Position, Velocity, Fuse)
 			local Elapsed = Step * RaycastStep
 			local Next = Position + Velocity * Elapsed + 0.5 * self.Gravity * Elapsed * Elapsed
 			local Direction = Next - LastPosition
-			local SegmentLength = Direction.Magnitude
+			local Magnitude = Direction.Magnitude
 			local Hit = workspace:Raycast(LastPosition, Direction, GrenadeImpactParams)
 			while Hit and (Hit.Instance.Name == "Window" or Hit.Instance.Name == "Col" or (not Hit.Instance.CanCollide and Hit.Instance:IsDescendantOf(Map))) do
 				table.insert(Excluded, Hit.Instance)
 				GrenadeImpactParams.ExcludeInstances = Excluded
 				Hit = workspace:Raycast(LastPosition, Direction, GrenadeImpactParams)
 			end
+
 			if Hit and Traveled + Hit.Distance >= 3 then
-				return Elapsed - RaycastStep + (SegmentLength > 0 and RaycastStep * Hit.Distance / SegmentLength or 0)
+				return Elapsed - RaycastStep + (Magnitude > 0 and RaycastStep * Hit.Distance / Magnitude or 0)
 			end
-			Traveled += SegmentLength
+
+			Traveled += Magnitude
 			LastPosition = Next
 		end
 	end
@@ -2636,8 +2651,10 @@ function ThirdPersonModule:Update(DeltaTime)
 	self.Object:setStance(Character._movementMode)
 	self.Object:setSprint(Character._sprinting)
 	self.Object:setAim(Weapon and Weapon._aiming)
+
 	local Angles = GetActiveCamera()._angles
 	local BarrelAngles = Angles
+
 	if Miscellaneous.AntiAim_Enabled then
 		Angles = GetAntiAimAngles(Angles)
 		BarrelAngles = Angles * 0.99
@@ -2649,8 +2666,8 @@ function ThirdPersonModule:Update(DeltaTime)
 	end
 
 	local LookYaw, BarrelYaw = FakeReplicationObject._lookangles.t.Y, FakeReplicationObject._barrelAngles.t.Y
-	Angles = Vector3.new(Angles.X, (Angles.Y - LookYaw + math.pi) % (math.pi * 2) - math.pi + LookYaw, 0)
-	BarrelAngles = Vector3.new(BarrelAngles.X, (BarrelAngles.Y - BarrelYaw + math.pi) % (math.pi * 2) - math.pi + BarrelYaw, 0)
+	Angles = Vector3.new(Angles.X, (Angles.Y - LookYaw + math.pi) % TwoPi - math.pi + LookYaw, 0)
+	BarrelAngles = Vector3.new(BarrelAngles.X, (BarrelAngles.Y - BarrelYaw + math.pi) % TwoPi - math.pi + BarrelYaw, 0)
 
 	local Time = GetTime()
 	FakeReplicationObject._smoothReplication:receive(Time, Time, {
@@ -3099,7 +3116,7 @@ function AimingModule:UpdateRageBot()
 
 	local Time, WeaponData = GetTime(), Weapon._weaponData
 	local PenetrationDepth, BulletSpeed = WeaponData.penetrationdepth, WeaponData.bulletspeed
-	local RapidFireAmount = Miscellaneous.WeaponMods_RapidFire and Miscellaneous.WeaponMods_RapidFireAmount
+	local RapidFireAmount = Miscellaneous.WeaponMods_FireRateChanger and Miscellaneous.WeaponMods_FireRateChangerAmount
 	local ShotInterval = 60 / (WeaponData.variablefirerate and WeaponData.firerate[Weapon._firemodeIndex] or WeaponData.firerate) / (RapidFireAmount and math.min(RapidFireAmount, 1.1) or 1)
 	local PenetrationDetection, TargetName = Aiming.RageBot_WallPenetrationDetection, Aiming.RageBot_Part
 	local IsBest = TargetName == "Best"
@@ -3571,18 +3588,9 @@ end)
 ReplicatedStorage:WaitForChild("RemoteEvent", 6e9).OnClientEvent:Connect(function(Packet, ...)
 	if Packet == "startvotekick" then
 		if Miscellaneous.Extras_HopOnVotekick and (...) == LocalPlayer.Name then
-			--[[local TeleportService = game:GetService("TeleportService")
-			if not pcall(TeleportService.Teleport, TeleportService, game.PlaceId) then
-				for _ = 1, 4 do
-					if pcall(TeleportService.Teleport, TeleportService, game.PlaceId) then
-						break
-					end
-					task.wait(0.5)
-				end
-			end]]
 			local TeleportService = game:GetService("TeleportService")
 			pcall(function()
-				local File = "NikoletoScripts/PhantomWare/Cache/" .. LocalPlayer.UserId .. ".json"
+				local File = "NikoletoScripts/PhantomWare/PhantomForces/Cache/" .. LocalPlayer.UserId .. ".json"
 				local Blocked = isfile(File) and HttpService:JSONDecode(readfile(File)) or {}
 				Blocked[game.JobId] = true
 				writefile(File, HttpService:JSONEncode(Blocked))
@@ -3887,6 +3895,18 @@ RunService.Heartbeat:Connect(function(DeltaTime)
 	if Miscellaneous.KnifeAura_Enabled then
 		KnifeAuraModule:Update()
 	end
+
+	if TungTungSahur then
+		local Character = GetLocalCharacter()
+		local RootPart = Character and Character._rootPart
+		if RootPart then
+			local Position = (Miscellaneous.AntiAim_Enabled and Miscellaneous.AntiAim_FakeLag and FakeLag.LastSentPosition or RootPart.Position) - TungTungTungSahurOffset
+			TungTungSahur.CFrame = TungTungSahurYaw and CFrame.new(Position) * CFrame.Angles(0, TungTungSahurYaw, 0) or RootPart.CFrame + (Position - RootPart.Position)
+			TungTungSahur.LocalTransparencyModifier = (workspace.CurrentCamera.CFrame.Position - RootPart.Position).Magnitude < 4 and 1 or 0
+		else
+			TungTungSahur.LocalTransparencyModifier = 1
+		end
+	end
 end)
 
 local repupdate_LastTime, repupdate_ReverseTime
@@ -3895,6 +3915,14 @@ NetworkClient.send = function(self, Packet, ...)
 		return
 	elseif Packet == "repupdate" then
 		local Now, Position, Angles, BarrelAngles, Time = tick(), ...
+		if Miscellaneous.AntiAim_Enabled then
+			Angles = GetAntiAimAngles(Angles)
+			TungTungSahurYaw = Angles.Y
+			BarrelAngles = Angles * 0.99
+		else
+			TungTungSahurYaw = nil
+		end
+
 		if Miscellaneous.AntiAim_Enabled and Miscellaneous.AntiAim_FakeLag then
 			if not FakeLag.LastRefreshPosition then
 				FakeLag.LastRefreshPosition, FakeLag.LastRefreshTime = Position, Now
@@ -3924,11 +3952,6 @@ NetworkClient.send = function(self, Packet, ...)
 
 			repupdate_ReverseTime = not repupdate_ReverseTime
 			Time = repupdate_LastTime
-		end
-
-		if Miscellaneous.AntiAim_Enabled then
-			Angles = GetAntiAimAngles(Angles)
-			BarrelAngles = Angles * 0.99
 		end
 
 		FakeLag.LastSentPosition = Position
@@ -4012,7 +4035,7 @@ NetworkClient.send = function(self, Packet, ...)
 
 		LastHit[Player] = true
 
-		if Miscellaneous.WeaponMods_RapidFire then
+		if Miscellaneous.WeaponMods_FireRateChanger then
 			local WeaponIndex = GetActiveWeapon().weaponIndex
 			for _ = 1, 3 do
 				NetworkClientSend(self, Packet, UniqueId, Player, Position, PartName, Ticket, Time)
@@ -4099,16 +4122,37 @@ Library:BuildUI({Aiming, Visuals, Miscellaneous}, {LightingCache, OnDeadBody,
 	end, ViewModelModule, CustomSounds, Effects.breakwindow, PlaySoundId, {
 	"None", "Osu", "MLG", "Bonk", "Rust", "Metal", "Skeet", "Quack", "Katana", "Neverlose",
 	"Undertale", "Jet Set Radio", "TF2 Critical", "TF2 Frying Pan", "TF2 Alternative"
-}, AimingModule, GrenadeModule, CacheMultiPoint, CacheFireScan}, {Camera, Lighting, DeadBodyFolder, Module.Method}, {PlayerDataClientInterface.getPlayerData, PlayerDataUtils.getCasePacketData}, Module.ExecutorName)
+}, AimingModule, GrenadeModule, CacheMultiPoint, CacheFireScan, function()
+	if GetCurrentSubPage() == "DisplayWeaponAttachments" then
+		Module.__get("PageLoadoutMenuDisplayWeaponAttachments").updatePage()
+	end
+end, function()
+	if GetCurrentSubPage() == "DisplayWeaponSelection" then
+		Module.__get("ActiveLoadoutEvents").onWeaponUnlocked:fire()
+	end
+end, function()
+	if GetCurrentSubPage() == "DisplayWeaponCamo" then
+		Module.__get("PageLoadoutMenuDisplayWeaponCamo").updatePage()
+	end
+end, function()
+	local Character = GetLocalCharacter()
+	if Character then
+		local Weapon = GetActiveWeapon()
+		Character:setBaseWalkSpeed(Weapon and Weapon:getWeaponStat("walkspeed") or Character._baseWalkSpeed)
+		if Weapon and Weapon._aiming ~= nil then
+			Character:setWalkSpeedMult(Weapon._aiming and Weapon:getActiveAimStat("aimwalkspeedmult") or 1)
+		end
+	end
+end, RefreshTungTungSahur}, {Camera, Lighting, DeadBodyFolder, Module.Method}, {PlayerDataClientInterface.getPlayerData, PlayerDataUtils.getCasePacketData}, Module.ExecutorName)
 
 pcall(function()
-	local Request = not isfile("NikoletoScripts/PhantomWare/Cache/Discord.nscache") and (httprequest or http_request or request)
+	local Request = not isfile("NikoletoScripts/PhantomWare/PhantomForces/Cache/Discord.nscache") and (httprequest or http_request or request)
 	if Request then
 		if pcall(Request, {
 			Url = "http://127.0.0.1:6463/rpc?v=1", Method = "POST", Headers = {["Content-Type"] = "application/json", Origin = "https://discord.com"},
 			Body = HttpService:JSONEncode({cmd = "INVITE_BROWSER", nonce = HttpService:GenerateGUID(false), args = {code = "DsGCKtxxEN"}})
 		}) then
-			writefile("NikoletoScripts/PhantomWare/Cache/Discord.nscache", "DsGCKtxxEN")
+			writefile("NikoletoScripts/PhantomWare/PhantomForces/Cache/Discord.nscache", "DsGCKtxxEN")
 		end
 	end
 end)
