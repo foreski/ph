@@ -845,7 +845,7 @@ local Username = Label({Text = LocalPlayer.DisplayName, TextSize = 13, FontFace 
 local Discord = Create("TextButton", {
     Name = "DiscordInviteButton", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
     AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Colors.Panel, BackgroundTransparency = 0.86,
-    BorderSizePixel = 0, Text = "discord.gg/DsGCKtxxEN", TextSize = 13, FontFace = Fonts.Medium,
+    BorderSizePixel = 0, Text = "UI Rewritten by forehead/foreskin", TextSize = 13, FontFace = Fonts.Medium,
     TextColor3 = Colors.Muted, AutoButtonColor = false, ZIndex = 2,
 }, Footer)
 
