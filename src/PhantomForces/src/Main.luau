@@ -1,150 +1,109 @@
-_G.Print = print
 _G.Library = {
-    Init = function(self, Title, SubTitle, Size)
-        Size = Size or Vector2.new(600, 450)
-        local PlayerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-        local old = PlayerGui:FindFirstChild("Phantom_NewUI"); if old then old:Destroy() end
+	Init = function(self, Title, SubTitle, Size)
+		Size = Size or Vector2.new(600, 450)
+		local PlayerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+		local old = PlayerGui:FindFirstChild("Phantom_NewUI"); if old then old:Destroy() end
 
-        local ScreenGui = Instance.new("ScreenGui")
-        ScreenGui.Name = "Phantom_NewUI"
-        ScreenGui.Parent = PlayerGui
-        ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-        ScreenGui.Enabled = true
+		local ScreenGui = Instance.new("ScreenGui")
+		ScreenGui.Name = "Phantom_NewUI"
+		ScreenGui.Parent = PlayerGui
+		ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		ScreenGui.Enabled = true
 
-        local Main = Instance.new("Frame")
-        Main.Name = "Main"
-        Main.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
-        Main.Size = UDim2.fromOffset(Size.X, Size.Y)
-        Main.Position = UDim2.new(0.5, 0, 0.5, 0)
-        Main.AnchorPoint = Vector2.new(0.5, 0.5)
-        Main.Parent = ScreenGui
-        local Corner = Instance.new("UICorner", Main); Corner.CornerRadius = UDim.new(0, 10)
-        local Stroke = Instance.new("UIStroke", Main); Stroke.Color = Color3.fromRGB(60, 60, 70)
+		local Main = Instance.new("Frame")
+		Main.Name = "Main"
+		Main.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+		Main.Size = UDim2.fromOffset(Size.X, Size.Y)
+		Main.Position = UDim2.new(0.5, 0, 0.5, 0)
+		Main.AnchorPoint = Vector2.new(0.5, 0.5)
+		Main.Parent = ScreenGui
+		local Corner = Instance.new("UICorner", Main); Corner.CornerRadius = UDim.new(0, 10)
+		local Stroke = Instance.new("UIStroke", Main); Stroke.Color = Color3.fromRGB(60, 60, 70)
 
-        local TitleBar = Instance.new("Frame")
-        TitleBar.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
-        TitleBar.Size = UDim2.new(1, 0, 0, 40)
-        TitleBar.Parent = Main
-        Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 10)
-        local TitleL = Instance.new("TextLabel")
-        TitleL.Parent = TitleBar; TitleL.BackgroundTransparency = true
-        TitleL.Size = UDim2.new(1, -50, 1, 0); TitleL.Text = Title or "PhantomWare"
-        TitleL.TextColor3 = Color3.new(1,1,1); TitleL.Font = Enum.Font.GothamBold; TitleL.TextSize = 16
-        TitleL.TextXAlignment = Enum.TextXAlignment.Left; TitleL.Position = UDim2.new(0, 15, 0, 0)
+		local TitleBar = Instance.new("Frame")
+		TitleBar.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+		TitleBar.Size = UDim2.new(1, 0, 0, 40)
+		TitleBar.Parent = Main
+		Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 10)
+		local TitleL = Instance.new("TextLabel")
+		TitleL.Parent = TitleBar; TitleL.BackgroundTransparency = true
+		TitleL.Size = UDim2.new(1, -50, 1, 0); TitleL.Text = Title or "PhantomWare"
+		TitleL.TextColor3 = Color3.new(1,1,1); TitleL.Font = Enum.Font.GothamBold; TitleL.TextSize = 16
+		TitleL.TextXAlignment = Enum.TextXAlignment.Left; TitleL.Position = UDim2.new(0, 15, 0, 0)
 
-        local Close = Instance.new("TextButton")
-        Close.Parent = TitleBar; Close.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-        Close.Size = UDim2.fromOffset(30, 30); Close.Position = UDim2.new(1, -50, 0.5, 0)
-        Close.AnchorPoint = Vector2.new(1, 0.5); Close.Text = "X"; Close.Font = Enum.Font.GothamBold
-        Close.TextColor3 = Color3.new(1,1,1)
-        Instance.new("UICorner", Close).CornerRadius = UDim.new(1,0)
-        Close.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+		local Close = Instance.new("TextButton")
+		Close.Parent = TitleBar; Close.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		Close.Size = UDim2.fromOffset(30, 30); Close.Position = UDim2.new(1, -50, 0.5, 0)
+		Close.AnchorPoint = Vector2.new(1, 0.5); Close.Text = "X"; Close.Font = Enum.Font.GothamBold
+		Close.TextColor3 = Color3.new(1,1,1)
+		Instance.new("UICorner", Close).CornerRadius = UDim.new(1,0)
+		Close.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
 
-        local TabHolder = Instance.new("Frame")
-        TabHolder.Parent = Main; TabHolder.BackgroundTransparency = true
-        TabHolder.Size = UDim2.new(0, 120, 1, -40); TabHolder.Position = UDim2.new(0, 0, 0, 40)
-        Instance.new("UIListLayout", TabHolder)
+		local TabHolder = Instance.new("Frame")
+		TabHolder.Parent = Main; TabHolder.BackgroundTransparency = true
+		TabHolder.Size = UDim2.new(0, 120, 1, -40); TabHolder.Position = UDim2.new(0, 0, 0, 40)
+		Instance.new("UIListLayout", TabHolder)
 
-        local ContentFrame = Instance.new("ScrollingFrame")
-        ContentFrame.Parent = Main; ContentFrame.BackgroundTransparency = true
-        ContentFrame.Size = UDim2.new(1, -120, 1, -40); ContentFrame.Position = UDim2.new(0, 120, 0, 40)
-        ContentFrame.ScrollingDirection = Enum.ScrollingDirection.Y
-        Instance.new("UICorner", ContentFrame).CornerRadius = UDim.new(0, 10)
-        Instance.new("UIListLayout", ContentFrame)
+		local ContentFrame = Instance.new("ScrollingFrame")
+		ContentFrame.Parent = Main; ContentFrame.BackgroundTransparency = true
+		ContentFrame.Size = UDim2.new(1, -120, 1, -40); ContentFrame.Position = UDim2.new(0, 120, 0, 40)
+		ContentFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+		Instance.new("UICorner", ContentFrame).CornerRadius = UDim.new(0, 10)
+		Instance.new("UIListLayout", ContentFrame)
 
-        local Window = {}
+		local Window = {}
 
-        function Window:Notify(title, msg)
-            local N = Instance.new("Frame")
-            N.Parent = ScreenGui; N.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
-            N.Size = UDim2.new(1, 0, 0, 60)
-            N.AnchorPoint = Vector2.new(1, 0.5); N.Position = UDim2.new(1.2, 0, 0.5, 0) -- Start off screen
-            Instance.new("UICorner", N).CornerRadius = UDim.new(0, 5)
-            Instance.new("UIStroke", N).Color = Color3.fromRGB(100, 150, 255)
-            Instance.new("TextLabel", N).Parent = N; Instance.new("TextLabel", N).BackgroundTransparency = true
-            Instance.new("TextLabel", N).Text = title; Instance.new("TextLabel", N).TextColor3 = Color3.new(1,1,1)
-            Instance.new("TextLabel", N).TextSize = 14; Instance.new("TextLabel", N).TextXAlignment = Enum.TextXAlignment.Center
-            Instance.new("TextLabel", N).TextYAlignment = Enum.TextYAlignment.Center; Instance.new("TextLabel", N).Size = UDim2.new(1, 0, 1, 0)
-            Instance.new("TweenInfo", N).Time = 0.5 -- Not used but structure
-            
-            game:GetService("TweenService"):Create(N, TweenInfo.new(0.4), {Position = UDim2.new(1, -50, 0.5, -50)}):Play()
-            task.wait(3)
-            game:GetService("TweenService"):Create(N, TweenInfo.new(0.4), {Position = UDim2.new(2, 0, 0.5, -50)}):Play()
-            task.wait(0.5); N:Destroy()
-        end
+		function Window:Notify(title, msg)
+			local N = Instance.new("Frame")
+			N.Parent = ScreenGui; N.BackgroundColor3 = Color3.fromRGB(35, 35, 40); N.Size = UDim2.new(1, 0, 0, 60)
+			N.AnchorPoint = Vector2.new(1, 0.5); N.Position = UDim2.new(1.2, 0, 0.5, 0)
+			Instance.new("UICorner", N).CornerRadius = UDim.new(0, 5); Instance.new("UIStroke", N).Color = Color3.fromRGB(100, 150, 255)
+			local T = Instance.new("TextLabel"); T.Parent = N; T.BackgroundTransparency = true; T.Text = title; T.TextColor3 = Color3.new(1,1,1); T.TextSize = 14; T.TextXAlignment = Enum.TextXAlignment.Center; T.TextYAlignment = Enum.TextYAlignment.Center; T.Size = UDim2.new(1, 0, 1, 0)
+			game:GetService("TweenService"):Create(N, TweenInfo.new(0.4), {Position = UDim2.new(1, -50, 0.5, -50)}):Play()
+			task.wait(3); game:GetService("TweenService"):Create(N, TweenInfo.new(0.4), {Position = UDim2.new(2, 0, 0.5, -50)}):Play()
+			task.wait(0.5); N:Destroy()
+		end
 
-        function Window:CreateTab(Name, Icon)
-            local Tab = {}; Icon = Icon or ""
-            local Btn = Instance.new("TextButton")
-            Btn.Size = UDim2.new(1, -8, 0, 35)
-            Btn.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
-            Btn.Text = Icon .. " " .. Name
-            Btn.Font = Enum.Font.GothamMedium; Btn.TextColor3 = Color3.fromRGB(180, 180, 190); Btn.TextSize = 13
-            Btn.TextXAlignment = Enum.TextXAlignment.Left; Btn.Parent = TabHolder
-            Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 5)
-            
-            local Box = Instance.new("Frame")
-            Box.Size = UDim2.new(1, 0, 0, 0) -- Hidden
-            Box.Parent = ContentFrame; Box.BackgroundTransparency = true; Box.Name = Name
-            Instance.new("UIListLayout", Box); Instance.new("UIPadding", Box).PaddingTop = UDim.new(0, 10)
+		function Window:CreateTab(Name, Icon)
+			local Tab = {}; Icon = Icon or ""
+			local Btn = Instance.new("TextButton")
+			Btn.Size = UDim2.new(1, -8, 0, 35); Btn.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+			Btn.Text = Icon .. " " .. Name; Btn.Font = Enum.Font.GothamMedium; Btn.TextColor3 = Color3.fromRGB(180, 180, 190); Btn.TextSize = 13; Btn.TextXAlignment = Enum.TextXAlignment.Left; Btn.Parent = TabHolder
+			Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 5)
+			
+			local Box = Instance.new("Frame"); Box.Size = UDim2.new(1, 0, 0, 0); Box.Parent = ContentFrame; Box.BackgroundTransparency = true; Box.Name = Name
+			Instance.new("UIListLayout", Box); Instance.new("UIPadding", Box).PaddingTop = UDim.new(0, 10)
 
-            Btn.MouseButton1Click:Connect(function()
-                for _, b in ipairs(TabHolder:GetChildren()) do
-                    if b:IsA("TextButton") then b.TextColor3 = Color3.fromRGB(180, 180, 190) end
-                end
-                for _, c in ipairs(ContentFrame:GetChildren()) do
-                    if c:IsA("Frame") then c.Size = UDim2.new(1, 0, 0, 0) end
-                end
-                Btn.TextColor3 = Color3.new(1,1,1); Btn.BackgroundColor3 = Color3.fromRGB(55, 55, 65)
-                game:GetService("TweenService"):Create(Box, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {Size = UDim2.new(1, 0, 0, Box.AbsoluteContentSize.Y + 20)}):Play()
-            end)
-            Btn:Click() -- Open First
+			Btn.MouseButton1Click:Connect(function()
+				for _, b in ipairs(TabHolder:GetChildren()) do if b:IsA("TextButton") then b.TextColor3 = Color3.fromRGB(180, 180, 190) end end
+				for _, c in ipairs(ContentFrame:GetChildren()) do if c:IsA("Frame") then c.Size = UDim2.new(1, 0, 0, 0) end end
+				Btn.TextColor3 = Color3.new(1,1,1); Btn.BackgroundColor3 = Color3.fromRGB(55, 55, 65)
+				game:GetService("TweenService"):Create(Box, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {Size = UDim2.new(1, 0, 0, Box.AbsoluteContentSize.Y + 20)}):Play()
+			end)
+			Btn:Click()
 
-            function Tab:CreateToggle(Name, Default, Callback)
-                Default = Default or false
-                local tB = Instance.new("TextButton")
-                tB.Size = UDim2.new(1, -8, 0, 40)
-                tB.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
-                tB.Text = Name; tB.Font = Enum.Font.GothamMedium; tB.TextColor3 = Color3.new(1,1,1); tB.TextSize = 13
-                tB.TextXAlignment = Enum.TextXAlignment.Left; tB.Parent = Box
-                Instance.new("UICorner", tB).CornerRadius = UDim.new(0, 5)
-                
-                local Track = Instance.new("Frame")
-                Track.AnchorPoint = Vector2.new(1, 0.5); Track.Position = UDim2.new(1, -15, 0.5, 0)
-                Track.Size = UDim2.fromOffset(40, 20)
-                Track.BackgroundColor3 = Default and Color3.fromRGB(80, 80, 255) or Color3.fromRGB(60, 60, 70)
-                Track.Parent = tB
-                Instance.new("UICorner", Track).CornerRadius = UDim.new(1,0)
-                
-                local Knob = Instance.new("Frame")
-                Knob.AnchorPoint = Vector2.new(0, 0.5); Knob.Position = Default and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
-                Knob.Size = UDim2.fromOffset(16, 16); Knob.BackgroundColor3 = Color3.new(1,1,1); Knob.Parent = Track
-                Instance.new("UICorner", Knob).CornerRadius = UDim.new(1,0)
-
-                tB.MouseButton1Click:Connect(function()
-                    Default = not Default
-                    Track.BackgroundColor3 = Default and Color3.fromRGB(80, 80, 255) or Color3.fromRGB(60, 60, 70)
-                    Knob.Position = Default and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
-                    pcall(Callback, Default)
-                end)
-            end
-            
-            function Tab:CreateButton(Name, Callback)
-                local b = Instance.new("TextButton")
-                b.Size = UDim2.new(1, -8, 0, 40); b.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
-                b.Text = Name; b.Font = Enum.Font.GothamMedium; b.TextColor3 = Color3.new(1,1,1); b.TextSize = 13
-                b.Parent = Box
-                Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
-                b.MouseButton1Click:Connect(function() pcall(Callback) end)
-            end
-            return Tab
-        end
-        return Window
-    end
+			function Tab:CreateToggle(Name, Default, Callback)
+				Default = Default or false; local tB = Instance.new("TextButton"); tB.Size = UDim2.new(1, -8, 0, 40); tB.BackgroundColor3 = Color3.fromRGB(30, 30, 35); tB.Text = Name; tB.Font = Enum.Font.GothamMedium; tB.TextColor3 = Color3.new(1,1,1); tB.TextSize = 13; tB.TextXAlignment = Enum.TextXAlignment.Left; tB.Parent = Box
+				Instance.new("UICorner", tB).CornerRadius = UDim.new(0, 5)
+				local Track = Instance.new("Frame"); Track.AnchorPoint = Vector2.new(1, 0.5); Track.Position = UDim2.new(1, -15, 0.5, 0); Track.Size = UDim2.fromOffset(40, 20); Track.BackgroundColor3 = Default and Color3.fromRGB(80, 80, 255) or Color3.fromRGB(60, 60, 70); Track.Parent = tB
+				Instance.new("UICorner", Track).CornerRadius = UDim.new(1,0)
+				local Knob = Instance.new("Frame"); Knob.AnchorPoint = Vector2.new(0, 0.5); Knob.Position = Default and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0); Knob.Size = UDim2.fromOffset(16, 16); Knob.BackgroundColor3 = Color3.new(1,1,1); Knob.Parent = Track
+				Instance.new("UICorner", Knob).CornerRadius = UDim.new(1,0)
+				tB.MouseButton1Click:Connect(function() Default = not Default; Track.BackgroundColor3 = Default and Color3.fromRGB(80, 80, 255) or Color3.fromRGB(60, 60, 70); Knob.Position = Default and UDim2.new(1, -22, 0.5, 0) or UDim2.new(0, 2, 0.5, 0); pcall(Callback, Default) end)
+			end
+			
+			function Tab:CreateButton(Name, Callback)
+				local b = Instance.new("TextButton"); b.Size = UDim2.new(1, -8, 0, 40); b.BackgroundColor3 = Color3.fromRGB(30, 30, 35); b.Text = Name; b.Font = Enum.Font.GothamMedium; b.TextColor3 = Color3.new(1,1,1); b.TextSize = 13; b.Parent = Box; Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+				b.MouseButton1Click:Connect(function() pcall(Callback) end)
+			end
+			return Tab
+		end
+		return Window
+	end
 }
 
-_G.print("PhantomUI Loaded Successfully. Creating Window...")
-local Window = _G.Library:Init("PhantomWARE", "New UI • v2.0", Vector2.new(600, 450))
+-- Make sure Window is GLOBAL so Line 146 can find it
+_G.Window = _G.Library:Init("PhantomWARE", "New UI • v2.0", Vector2.new(600, 450))
 
 
 
