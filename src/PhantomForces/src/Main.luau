@@ -542,7 +542,57 @@ local LightingCache = {
 }
 
 local ImDrawing = loadstring(game:HttpGet("https://raw.githubusercontent.com/foreski/ph/refs/heads/main/src/PhantomForces/src/libs/ImDrawing.luau"))()
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/foreski/ph/refs/heads/main/src/PhantomForces/src/libs/UI.luau"))()
+local UI = (function()
+    local Theme = {
+        Accent = Color3.fromRGB(118, 98, 230), AccentLight = Color3.fromRGB(148, 127, 247),
+        Background = Color3.fromRGB(20, 20, 25), Secondary = Color3.fromRGB(30, 30, 38),
+        Tertiary = Color3.fromRGB(40, 40, 50), Foreground = Color3.fromRGB(240, 240, 255),
+        SubText = Color3.fromRGB(160, 160, 180), Stroke = Color3.fromRGB(60, 60, 75),
+        Danger = Color3.fromRGB(235, 80, 100), Radius = UDim.new(0, 10),
+        Font = Enum.Font.GothamMedium, FontBold = Enum.Font.GothamBold
+    }
+    local function Create(class, props, children)
+        local inst = Instance.new(class)
+        for prop, value in pairs(props) do inst[prop] = value end
+        if children then for _, child in ipairs(children) do child.Parent = inst end end
+        return inst
+    end
+    local function Tween(obj, time, props, style)
+        local tween = game:GetService("TweenService"):Create(obj, TweenInfo.new(time, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props)
+        tween:Play()
+        return tween
+    end
+    function UI:Init(Title, SubTitle, Size)
+        local Window = {}
+        Title, SubTitle, Size = Title or "PhantomWARE", SubTitle or "v2.0", Size or Vector2.new(600, 450)
+        local LP = game:GetService("Players").LocalPlayer
+        local old = LP:FindFirstChild("PhantomUI"); if old then old:Destroy() end
+        local ScreenGui = Create("ScreenGui", { Name = "PhantomUI", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+        local pToUse = nil; pcall(function() if gethui then pToUse = gethui() end end)
+        if not pToUse then pToUse = LP:WaitForChild("PlayerGui") end; ScreenGui.Parent = pToUse
+        local Main = Create("Frame", { Name = "Main", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Theme.Background, Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(Size.X, Size.Y), ClipsDescendants = true, Active = true, Parent = ScreenGui }, { Instance.new("UIStroke", { Color = Theme.Stroke, Thickness = 1, Transparency = 0.4 }), Instance.new("UICorner", { CornerRadius = Theme.Radius }) })
+        local TitleBar = Create("Frame", { BackgroundColor3 = Theme.Secondary, Size = UDim2.new(1, 0, 0, 46), Parent = Main }, { Instance.new("UICorner", { CornerRadius = Theme.Radius }), Instance.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 16, 0, 0), Size = UDim2.new(1, -140, 1, 0), Font = Theme.FontBold, Text = Title, TextColor3 = Theme.Foreground, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left }), Instance.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 16, 0, 22), Size = UDim2.new(1, -140, 0, 18), Font = Theme.Font, Text = SubTitle, TextColor3 = Theme.SubText, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }) })
+        local Dragging, StartPos, StartPosOff = false, nil, nil
+        TitleBar.InputBegan:Connect(function(inp) if inp.UserInputType == Enum.UserInputType.MouseButton1 then Dragging = true; StartPos = inp.Position; StartPosOff = Main.Position end end)
+        game:GetService("UserInputService").InputChanged:Connect(function(inp) if Dragging then Main.Position = UDim2.new(StartPosOff.X.Scale, StartPosOff.X.Offset + inp.Position.X - StartPos.X, StartPosOff.Y.Scale, StartPosOff.Y.Offset + inp.Position.Y - StartPos.Y) end end)
+        game:GetService("UserInputService").InputEnded:Connect(function(inp) if inp.UserInputType == Enum.UserInputType.MouseButton1 then Dragging = false end end)
+        local CloseBtn = Create("TextButton", { BackgroundColor3 = Theme.Danger, Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -16, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), Font = Theme.FontBold, Text = "✕", TextColor3 = Theme.Background, TextSize = 14, Parent = TitleBar }, { Instance.new("UICorner", { CornerRadius = UDim.new(1,0) }) })
+        CloseBtn.MouseButton1Click:Connect(function() Tween(Main, 0.2, { Size = Main.Size - UDim2.fromOffset(30, 30) }); wait(0.2); ScreenGui:Destroy() end)
+        local TabHolder = Create("Frame", { BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, 46), Size = UDim2.new(0, 140, 1, -46), Parent = Main }); Instance.new("UIListLayout", TabHolder).Padding = UDim.new(0, 6); Instance.new("UIPadding", TabHolder).PaddingTop = UDim.new(0, 8)
+        local ContentFrame = Create("ScrollingFrame", { BackgroundTransparency = 1, Position = UDim2.new(0, 148, 0, 54), Size = UDim2.new(1, -162, 1, -66), CanvasSize = UDim2.new(0, 0, 0, 300), ScrollingDirection = Enum.ScrollingDirection.Y, Parent = Main }, { Instance.new("UICorner", { CornerRadius = Theme.Radius }) }); Instance.new("UIListLayout", ContentFrame)
+        local NotifContainer = Create("Frame", { Name = "Notifications", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(260, 400), Parent = ScreenGui }); Instance.new("UIListLayout", NotifContainer); Instance.new("UIPadding", NotifContainer).PaddingTop = UDim.new(0, 8)
+        function Window:Notify(Title, Message, Time) Time = Time or 4; local N = Create("Frame", { BackgroundColor3 = Theme.Secondary, Size = UDim2.new(1, 0, 0, 60), Parent = NotifContainer }, { Instance.new("UICorner", { CornerRadius = UDim.new(0, 6) }), Instance.new("Frame", { BackgroundColor3 = Theme.Accent, Size = UDim2.new(0, 3, 1, 0) }), Instance.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 14, 0, 8), Size = UDim2.new(1, -20, 0, 20), Font = Theme.FontBold, Text = Title, TextColor3 = Theme.Foreground, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left }), Instance.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 14, 0, 30), Size = UDim2.new(1, -20, 0, 24), Font = Theme.Font, Text = Message or "", TextColor3 = Theme.SubText, TextSize = 12 }) }); Tween(N, 0.3, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Back); task.delay(Time, function() Tween(N, 0.3, { Position = UDim2.new(1, 50, 0, 0) }); wait(0.35); N:Destroy() end) end
+        function Window:Destroy() ScreenGui:Destroy() end
+        function Window:CreateTab(Name, Icon) local Tab = {}; local TabBtn = Create("TextButton", { BackgroundColor3 = Theme.Tertiary, Size = UDim2.new(1, -8, 0, 34), Font = Theme.Font, Text = (Icon or "") .. " " .. (Name or "Tab"), TextColor3 = Theme.SubText, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = TabHolder }, { Instance.new("UICorner", { CornerRadius = Theme.Radius }), Instance.new("UIPadding", { PaddingLeft = UDim.new(0, 12) }) }); local Ind = Create("Frame", { BackgroundColor3 = Theme.Accent, Size = UDim2.new(0, 0, 0.55, 0), Position = UDim2.new(1, -3, 0.2, 0) }, { Instance.new("UICorner", { CornerRadius = UDim.new(0, 3) }) }); Ind.Parent = TabBtn; local ContentContainer = Create("Frame", { Name = "Tab_" .. #ContentFrame:GetChildren(), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), Parent = ContentFrame }); Instance.new("UICorner", ContentContainer).CornerRadius = Theme.Radius; local List = Instance.new("UIListLayout", ContentContainer); List.Padding = UDim.new(0, 8); local Pad = Instance.new("UIPadding", ContentContainer); Pad.PaddingLeft = UDim.new(0, 8); Pad.PaddingRight = UDim.new(0, 8); Pad.PaddingTop = UDim.new(0, 8)
+        TabBtn.MouseButton1Click:Connect(function() for _, T in pairs(TabHolder:GetChildren()) do if T:IsA("TextButton") then Tween(T, 0.15, { TextColor3 = Theme.SubText }); local F=T:FindFirstChild("Frame"); if F then Tween(F,0.15,{Size=UDim2.new(0,0,0.55,0)}) end end end; for _, C in pairs(ContentFrame:GetChildren()) do if C:IsA("Frame") and C ~= ContentFrame then Tween(C, 0.2, { Size = UDim2.new(1, 0, 0, 0) }) end end; Tween(TabBtn, 0.15, { TextColor3 = Theme.Foreground }); Tween(Ind, 0.15, { Size = UDim2.new(0, 3, 0.55, 0) }); Tween(ContentContainer, 0.35, { Size = UDim2.new(1, 0, 0, ContentContainer.AbsoluteContentSize.Y + 10) }, Enum.EasingStyle.Back) end; TabBtn:Click()
+        function Tab:CreateButton(Text, Callback) local Btn = Create("TextButton", { BackgroundColor3 = Theme.Tertiary, Size = UDim2.new(1, -10, 0, 36), Font = Theme.FontBold, Text = Text, TextColor3 = Theme.Foreground, TextSize = 14, Parent = ContentContainer, AutoButtonColor = false }, { Instance.new("UICorner", { CornerRadius = UDim.new(0, 6) }) }); Btn.MouseButton1Click:Connect(function() Tween(Btn, 0.15, { BackgroundColor3 = Theme.Accent }); task.wait(0.1); pcall(Callback); Tween(Btn, 0.2, { BackgroundColor3 = Theme.Tertiary }) end); return Btn end
+        function Tab:CreateToggle(Text, Default, Callback) Default = Default or false; local ToggleBox = Create("TextButton", { BackgroundColor3 = Theme.Tertiary, Size = UDim2.new(1, -10, 0, 38), Font = Theme.Font, Text = "", TextSize = 14, Parent = ContentContainer, AutoButtonColor = false }, { Instance.new("UICorner", { CornerRadius = UDim.new(0, 6) }), Instance.new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 12, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(1, -80, 0, 20), Font = Theme.Font, Text = Text, TextColor3 = Theme.Foreground, TextSize = 14 }), Instance.new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), BackgroundColor3 = Theme.Stroke, Size = UDim2.fromOffset(44, 22), Parent = ToggleBox }), Instance.new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 2, 0.5, 0), BackgroundColor3 = Default and Theme.Accent or Theme.Foreground, Size = UDim2.fromOffset(18, 18), Parent = ToggleBox }) }); local Track = ToggleBox:FindFirstChild("Frame"); local Knob = Track:NextSibling; Instance.new("UICorner", Track).CornerRadius = UDim.new(1,0); Instance.new("UICorner", Knob).CornerRadius = UDim.new(1,0); local val = Default; if val then Tween(Track, 0.2, { BackgroundColor3 = Theme.Accent }); Tween(Knob, 0.2, { BackgroundColor3 = Theme.AccentLight, Position = UDim2.new(1, -20, 0.5, 0) }) end; ToggleBox.MouseButton1Click:Connect(function() val = not val; if val then Tween(Track, 0.2, { BackgroundColor3 = Theme.Accent }); Tween(Knob, 0.2, { BackgroundColor3 = Theme.AccentLight, Position = UDim2.new(1, -20, 0.5, 0) }) else Tween(Track, 0.2, { BackgroundColor3 = Theme.Stroke }); Tween(Knob, 0.2, { BackgroundColor3 = Theme.Foreground, Position = UDim2.new(0, 2, 0.5, 0) }) end; pcall(Callback, val) end); return ToggleBox end
+        return Tab end
+        return Window end
+    end
+    return UI
+end)()
+
 
 local RoundSystemClientInterface = Module.__get("RoundSystemClientInterface")
 local PlayerDataClientInterface = Module.__get("PlayerDataClientInterface")
